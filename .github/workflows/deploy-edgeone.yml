@@ -1,0 +1,62 @@
+# Build the Hexo site and deploy public/ to Tencent Cloud EdgeOne Pages (Makers).
+# Runs only on the `edgeone` branch (or manual dispatch), leaving `main` and
+# the existing Tencent Cloud nginx deployment for neoyao.site untouched.
+#
+# Required repository secrets:
+#   EDGEONE_API_TOKEN  API Token generated in Tencent Cloud EdgeOne Pages/Makers console (China site)
+
+name: Deploy to EdgeOne
+
+on:
+  push:
+    branches:
+      - edgeone
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-opentxt-blog-edgeone
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Build and deploy to EdgeOne
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # Node 20 is the LTS line Hexo 6.3 and the vendored Stellar theme document.
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate static files
+        run: npm run build
+
+      - name: Deploy public/ to EdgeOne (opentxt-blog)
+        env:
+          EDGEONE_API_TOKEN: ${{ secrets.EDGEONE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "${EDGEONE_API_TOKEN}" ]; then
+            echo "Missing required secret: EDGEONE_API_TOKEN." >&2
+            echo "Generate an API Token in Tencent Cloud EdgeOne Pages/Makers console and add it to repository secrets." >&2
+            exit 1
+          fi
+
+          npx --yes edgeone login -s china -t "${EDGEONE_API_TOKEN}"
+          npx --yes edgeone makers deploy public \
+            -n opentxt-blog \
+            -e production \
+            -a global \
+            --skip-ai-gateway-sync
