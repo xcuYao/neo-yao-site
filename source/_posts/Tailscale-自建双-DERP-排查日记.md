@@ -6,7 +6,10 @@ tags:
   - DERP
   - Docker
   - 网络排查
+cover: /images/tailscale-dual-derp/cover-card.jpg
 ---
+
+![Tailscale 双 DERP](/images/tailscale-dual-derp/cover.jpg)
 
 国内用 Tailscale，官方 DERP 中继都在海外（香港、东京、旧金山等，延迟普遍 180～300ms），跨网打洞慢、遇上严苛 NAT 中继体验也很差。最近把腾讯云和华为云两台 2G 小机器凑成了一套「双国内自建 DERP 互备」，统一走非标端口 `TCP 1443` / `UDP 13478` 并开启 `-verify-clients` 防白嫖。
 
@@ -22,6 +25,8 @@ tags:
 之所以统一避开 `80/443` 改用高位端口，是因为国内云机房对未在该云厂商做接入备案的域名会直接拦截 `80` 和 `443`。
 
 ## 2. 坑一：华为云 80 端口被拦，用 DNS-01 实现全自动续期
+
+![坑一：华为云 80 端口被拦，证书改走 DNS-01](/images/tailscale-dual-derp/pitfall-1-dns01.jpg)
 
 华为云这台之前试过 `derper -certmode letsencrypt`（走 80 端口 HTTP-01），因为域名未在华为云接入备案，Let's Encrypt 验证请求直接吃 403。
 
@@ -56,6 +61,8 @@ export Tencent_SecretKey="<你的_SecretKey>"
 这样每 60 天由 root `crontab` 自动走 DNS-01 续期并重启 `derper`，原生部署内存只占 14MB 左右，非常轻。
 
 ## 3. 坑二：服务端一切正常，Mac 上 `netcheck` 却死活连不上
+
+![坑二：Mac 休眠唤醒后 DNS 负缓存，derpMap 写死 IP](/images/tailscale-dual-derp/pitfall-2-dns-cache.jpg)
 
 双节点搭好后，从华为云和腾讯云互相跑 `tailscale netcheck` 都是 `27～31ms`，但回到自己 Mac 上跑 `tailscale netcheck`，腾讯云节点延迟一片空白：
 
@@ -133,6 +140,8 @@ Mac 开启了 Tailscale DNS（`100.100.100.100` 优先级高于本地网卡 DNS�
 保存后**连 macOS 缓存都没清**，`tailscale netcheck` 几秒内立刻恢复正常，休眠切网也不再受 DNS 负缓存影响。
 
 ## 4. 坑三：最隐蔽的暗坑——Docker 端口映射让 STUN 报出假内网 IP
+
+![坑三：Docker 端口映射让 STUN 报出 172.18.0.1，改成 host 网络](/images/tailscale-dual-derp/pitfall-3-stun.jpg)
 
 刚修完 DNS，再看 `tailscale netcheck` 的输出时，又注意到一个非常反常的细节：当 `Nearest DERP` 变成腾讯云 `tx-ubt` 时，上面那行探测到的本机 IPv4 竟然变成了内网地址：
 
