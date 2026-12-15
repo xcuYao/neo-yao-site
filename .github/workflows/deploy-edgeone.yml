@@ -1,6 +1,5 @@
 # Build the Hexo site and deploy public/ to Tencent Cloud EdgeOne Pages (Makers).
-# Runs only on the `edgeone` branch (or manual dispatch), leaving `main` and
-# the existing Tencent Cloud nginx deployment for neoyao.site untouched.
+# Triggered on pushes to `main` (or manual dispatch).
 #
 # Required repository secrets:
 #   EDGEONE_API_TOKEN  API Token generated in Tencent Cloud EdgeOne Pages/Makers console (China site)
@@ -10,7 +9,7 @@ name: Deploy to EdgeOne
 on:
   push:
     branches:
-      - edgeone
+      - main
   workflow_dispatch:
 
 permissions:

@@ -103,5 +103,5 @@ ignore:
 theme: stellar
 
 # Deployment
-## GitHub Actions builds this site and rsyncs public/ to /var/www/blog.
+## GitHub Actions builds this site and deploys public/ to Tencent Cloud EdgeOne Pages (opentxt-blog).
 ## Do not use `hexo deploy`. See DEPLOY.md.
